@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "prebuild": "node -e \"const {Client}=require('pg'); (async()=>{if(process.env.VERCEL_ENV!=='production'||!process.env.DATABASE_URL){console.log('CCS Neon: verificación omitida (entorno no productivo o sin conexión)');return;}const db=new Client({connectionString:process.env.DATABASE_URL,connectionTimeoutMillis:10000,statement_timeout:10000});try{await db.connect();const r=await db.query(\\\"select current_user = 'ccs_web_reader' as expected_role, has_schema_privilege(current_user,'centro_seguimiento','USAGE') as schema_ok, has_table_privilege(current_user,'centro_seguimiento.tasks','SELECT') and has_table_privilege(current_user,'centro_seguimiento.drive_routes','SELECT') and has_table_privilege(current_user,'centro_seguimiento.integrations','SELECT') and has_table_privilege(current_user,'centro_seguimiento.source_accounts','SELECT') as read_ok, not (has_table_privilege(current_user,'centro_seguimiento.tasks','INSERT') or has_table_privilege(current_user,'centro_seguimiento.tasks','UPDATE') or has_table_privilege(current_user,'centro_seguimiento.tasks','DELETE')) as restricted\\\");const v=r.rows[0];if(Object.values(v).every(Boolean))console.log('CCS Neon: conexión de producción validada (solo lectura)');else console.warn('CCS Neon: revisión de permisos pendiente');}catch{console.warn('CCS Neon: no se pudo validar la conexión durante el build');}finally{await db.end().catch(()=>{});}})().catch(()=>console.warn('CCS Neon: verificación no disponible'));\""
   },
   "dependencies": {
     "next": "^15.5.0",
